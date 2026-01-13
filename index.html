@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Adult Nursing – SCFHS Style CBT (Set 3)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body{font-family:Arial,Helvetica,sans-serif;background:#eef1f4;margin:0}
+.container{max-width:980px;margin:auto;background:#fff;padding:20px}
+h1,h2{margin-top:0}
+.question{margin-bottom:22px}
+.options label{display:block;margin:6px 0;cursor:pointer}
+button{padding:10px 16px;font-size:16px;margin-top:10px}
+.hidden{display:none}
+.admin{margin-top:30px;background:#111;color:#fff;padding:15px}
+table{width:100%;border-collapse:collapse}
+th,td{border:1px solid #555;padding:6px;text-align:center}
+input[type=text]{padding:6px;width:300px}
+</style>
+</head>
+
+<body>
+<div class="container">
+<h1>Adult Nursing Examination – Set 3 (Advanced Level)</h1>
+
+<label><strong>Candidate Name:</strong></label><br>
+<input type="text" id="candName" placeholder="Enter full name"><br><br>
+
+<div id="exam"></div>
+
+<button onclick="submitExam()">Submit Exam</button>
+
+<div id="result" class="hidden">
+<h2>Result</h2>
+<p>Name: <span id="resName"></span></p>
+<p>Score: <span id="score"></span>%</p>
+<p>Status: <strong id="status"></strong></p>
+</div>
+
+<div class="admin">
+<h2>Admin / Proctor Dashboard</h2>
+<table>
+<thead>
+<tr><th>Name</th><th>Score</th><th>Status</th></tr>
+</thead>
+<tbody id="adminTable"></tbody>
+</table>
+<button onclick="exportJSON()">Export JSON</button>
+<button onclick="exportCSV()">Export CSV</button>
+</div>
+</div>
+
+<script>
+const questions=[
+{q:"A ventilated ICU patient has ABG: pH 7.28, PaCO₂ 58, HCO₃⁻ 26. Interpretation?",o:["Metabolic acidosis","Respiratory acidosis","Metabolic alkalosis","Respiratory alkalosis"],a:1},
+{q:"Septic shock patient MAP remains 55 despite fluids. Next intervention?",o:["Increase IV fluids","Start norepinephrine","Administer furosemide","Reduce oxygen"],a:1},
+{q:"Patient with CHF on IV diuretics develops K⁺ 2.9 mEq/L. Priority nursing action?",o:["Hold diuretics and notify provider","Administer potassium replacement","Place on fluid restriction","Encourage ambulation"],a:1},
+{q:"ARDS patient on PEEP develops sudden hypotension and tracheal deviation. Nurse suspects?",o:["Pulmonary edema","Tension pneumothorax","Pleural effusion","Atelectasis"],a:1},
+{q:"Massive GI bleed: best indicator of early shock?",o:["Hemoglobin level","Blood pressure","Urine output","Skin temperature"],a:2},
+
+{q:"DKA patient glucose 420, anion gap closing, K⁺ 3.1. Nurse should?",o:["Increase insulin infusion","Stop insulin","Add potassium to IV fluids","Administer bicarbonate"],a:2},
+{q:"Post-op day 1 patient suddenly dyspneic, tachycardic, SpO₂ 86%. Priority?",o:["Encourage coughing","Apply oxygen and assess","Reposition supine","Document findings"],a:1},
+{q:"Patient on continuous heparin infusion: which lab monitors therapy?",o:["INR","aPTT","Platelet count","Hemoglobin"],a:1},
+{q:"Patient with liver failure has ammonia 118 µmol/L. Expected intervention?",o:["High-protein diet","Lactulose administration","IV glucose","Fluid restriction"],a:1},
+{q:"Neuro ICU patient: ICP rises to 28 mmHg. Immediate nursing action?",o:["Suction airway","Elevate head midline","Administer hypotonic fluids","Lower oxygen"],a:1},
+
+{q:"Acute renal failure with hyperkalemia ECG shows peaked T waves. Priority?",o:["Administer calcium gluconate","Give potassium supplement","Encourage oral fluids","Administer loop diuretic"],a:0},
+{q:"Post-thrombolytic therapy for stroke: which finding requires immediate action?",o:["Mild headache","Oozing at IV site","Sudden change in LOC","Elevated blood glucose"],a:2},
+{q:"Patient with COPD on oxygen becomes somnolent. Likely cause?",o:["Hypoxemia","CO₂ retention","Pulmonary embolism","Anxiety"],a:1},
+{q:"Shock patient cold, clammy, BP 80/40, HR 132. Type of shock?",o:["Neurogenic","Hypovolemic","Septic","Anaphylactic"],a:1},
+{q:"Chest tube drainage suddenly increases to 300 mL bright red in 1 hour. Nurse should?",o:["Continue monitoring","Milk the tube","Notify surgeon immediately","Lower suction"],a:2},
+
+{q:"End-stage liver disease patient confused, flapping tremor present. Term?",o:["Delirium","Asterixis","Seizure","Ataxia"],a:1},
+{q:"Patient on TPN: best indicator of metabolic complication?",o:["Daily weight","Blood glucose","Electrolytes","Albumin"],a:1},
+{q:"Acute pancreatitis priority nursing goal?",o:["Pain control","Prevent infection","Maintain fluid volume","Promote nutrition"],a:2},
+{q:"Mechanical ventilation patient: best indicator of readiness to wean?",o:["Stable ABGs","Normal chest X-ray","Minimal secretions","Low PEEP and FiO₂"],a:3},
+{q:"Acute MI patient develops papillary muscle rupture. Expected finding?",o:["Bradycardia","Acute pulmonary edema","Hypertension","Pericardial rub"],a:1},
+
+{q:"Hyponatremia correction risk if too rapid?",o:["Seizures","Pulmonary edema","Osmotic demyelination","Hypoglycemia"],a:2},
+{q:"Sepsis patient lactate 5.2 mmol/L indicates?",o:["Normal perfusion","Improving condition","Tissue hypoxia","Renal failure"],a:2},
+{q:"Burn patient urine output target first 24 hrs?",o:["10–20 mL/hr","20–30 mL/hr","30–50 mL/hr",">100 mL/hr"],a:2},
+{q:"Acute coronary syndrome medication contraindicated with sildenafil?",o:["Aspirin","Morphine","Nitroglycerin","Heparin"],a:2},
+{q:"Post-op patient with sudden stridor and hoarseness. Priority?",o:["Administer opioid","Assess airway immediately","Offer fluids","Document finding"],a:1},
+
+{q:"Shock with warm skin, bounding pulse, wide pulse pressure suggests?",o:["Hypovolemic","Cardiogenic","Septic","Obstructive"],a:2},
+{q:"Ventilated patient sudden high peak pressures. First action?",o:["Increase tidal volume","Check tubing for obstruction","Administer sedative","Lower FiO₂"],a:1},
+{q:"Patient receiving amphotericin B: key nursing monitoring?",o:["Liver enzymes","Renal function","Blood glucose","Coagulation profile"],a:1},
+{q:"Massive transfusion protocol risk?",o:["Hypernatremia","Hypocalcemia","Hyperkalemia only","Respiratory alkalosis"],a:1},
+{q:"Patient with acute stroke arrives 5 hours after onset. tPA eligibility?",o:["Eligible immediately","Eligible with consent","Outside therapeutic window","Give half dose"],a:2},
+
+{q:"Cardiac tamponade classic triad includes all EXCEPT?",o:["Hypotension","JVD","Muffled heart sounds","Bradycardia"],a:3},
+{q:"Post-op bowel sounds absent, distended abdomen day 3. Likely cause?",o:["Paralytic ileus","GI bleed","Constipation","Mechanical obstruction"],a:0},
+{q:"Patient with PE sudden pleuritic chest pain. Best diagnostic test?",o:["Chest X-ray","ECG","CT pulmonary angiography","ABG"],a:2},
+{q:"End-of-life care priority principle?",o:["Life prolongation","Symptom relief","Aggressive monitoring","Curative therapy"],a:1},
+{q:"Patient develops acute transfusion reaction chills, fever. First action?",o:["Administer antipyretic","Stop transfusion immediately","Slow infusion","Notify family"],a:1}
+];
+
+function render(){
+const e=document.getElementById("exam");
+questions.forEach((x,i)=>{
+const d=document.createElement("div");
+d.className="question";
+d.innerHTML=`<p><strong>Q${i+1}.</strong> ${x.q}</p>`;
+const o=document.createElement("div");o.className="options";
+x.o.forEach((op,j)=>{
+o.innerHTML+=`<label><input type="radio" name="q${i}" value="${j}"> ${op}</label>`;
+});
+d.appendChild(o);e.appendChild(d);
+});
+}
+render();
+
+function submitExam(){
+const name=document.getElementById("candName").value.trim();
+if(!name){alert("Candidate name is required");return;}
+let s=0;
+questions.forEach((x,i)=>{
+const r=document.querySelector(`input[name="q${i}"]:checked`);
+if(r && Number(r.value)===x.a) s++;
+});
+const pct=Math.round((s/questions.length)*100);
+document.getElementById("resName").innerText=name;
+document.getElementById("score").innerText=pct;
+document.getElementById("status").innerText=pct>=60?"PASS":"FAIL";
+document.getElementById("result").classList.remove("hidden");
+document.getElementById("adminTable").innerHTML=
+`<tr><td>${name}</td><td>${pct}%</td><td>${pct>=60?"PASS":"FAIL"}</td></tr>`;
+}
+
+function exportJSON(){
+download("result_set3.json",JSON.stringify({total:questions.length},null,2));
+}
+function exportCSV(){
+download("result_set3.csv","TotalItems\n"+questions.length);
+}
+function download(f,t){
+const a=document.createElement("a");
+a.href="data:text/plain;charset=utf-8,"+encodeURIComponent(t);
+a.download=f;a.click();
+}
+</script>
+</body>
+</html>
